@@ -8,7 +8,8 @@ import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { supabase } from "@/integrations/supabase/client";
-import { categories, type Product } from "@/data/products";
+import { type Product } from "@/data/products";
+import { useCategories } from "@/hooks/useCategories";
 import { toast } from "sonner";
 import { Upload, Loader2, Tag, AlertTriangle } from "lucide-react";
 import { ProductImage } from "@/components/ProductImage";
@@ -42,7 +43,8 @@ const ProductFormDialog = ({ open, onOpenChange, product }: Props) => {
   const [costPrice, setCostPrice] = useState("");
   const [originalPrice, setOriginalPrice] = useState("");
   const [image, setImage] = useState("");
-  const [category, setCategory] = useState("mercearia");
+  const [category, setCategory] = useState("");
+  const { categories: dbCategories } = useCategories({ onlyActive: true });
   const [unit, setUnit] = useState("un");
   const [description, setDescription] = useState("");
   const [stock, setStock] = useState("50");
@@ -81,7 +83,7 @@ const ProductFormDialog = ({ open, onOpenChange, product }: Props) => {
       setCostPrice(product?.costPrice ? String(product.costPrice) : "");
       setOriginalPrice(product?.originalPrice ? String(product.originalPrice) : "");
       setImage(product?.image ?? "");
-      setCategory(product?.category ?? "mercearia");
+      setCategory(product?.category ?? "");
       setUnit(product?.unit ?? "un");
       setDescription(product?.description ?? "");
       setSections(product?.section?.length ? product.section : ["mais-comprados"]);
@@ -96,6 +98,20 @@ const ProductFormDialog = ({ open, onOpenChange, product }: Props) => {
     }
 
   }, [open, product]);
+
+  // Novo produto: pré-seleciona a primeira categoria ativa assim que carregar.
+  useEffect(() => {
+    if (open && !category && dbCategories.length) setCategory(dbCategories[0].slug);
+  }, [open, category, dbCategories]);
+
+  // Produto em categoria hoje inativa/inexistente: mantém a opção visível.
+  const categoryOptions = useMemo(() => {
+    const opts = dbCategories.map((c) => ({ slug: c.slug, label: c.name, icon: c.icon }));
+    if (category && !opts.some((o) => o.slug === category)) {
+      opts.push({ slug: category, label: `${category} (inativa)`, icon: "" });
+    }
+    return opts;
+  }, [dbCategories, category]);
 
   const priceNum = parseFloat(price) || 0;
   const costNum = parseFloat(costPrice) || 0;
@@ -130,6 +146,7 @@ const ProductFormDialog = ({ open, onOpenChange, product }: Props) => {
     e.preventDefault();
     if (!name.trim() || !price) { toast.error("Preencha nome e preço"); return; }
     if (isNaN(priceNum) || priceNum < 0) { toast.error("Preço inválido"); return; }
+    if (!category) { toast.error("Selecione uma categoria"); return; }
 
     if (onSale) {
       if (discNum <= 0) { toast.error("Informe um valor de desconto válido"); return; }
@@ -147,6 +164,7 @@ const ProductFormDialog = ({ open, onOpenChange, product }: Props) => {
       original_price: originalPrice ? parseFloat(originalPrice) : null,
       image: image.trim() || "/placeholder.svg",
       category,
+      category_id: dbCategories.find((c) => c.slug === category)?.id ?? null,
       unit,
       description: description.trim(),
       sections: sections.length ? sections : ["mais-comprados"],
@@ -219,8 +237,8 @@ const ProductFormDialog = ({ open, onOpenChange, product }: Props) => {
               <Select value={category} onValueChange={setCategory}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  {categories.filter((c) => c.id !== "all").map((c) => (
-                    <SelectItem key={c.id} value={c.id}>{c.icon} {c.label}</SelectItem>
+                  {categoryOptions.map((c) => (
+                    <SelectItem key={c.slug} value={c.slug}>{c.icon} {c.label}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
