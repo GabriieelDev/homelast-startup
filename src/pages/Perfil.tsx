@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   MapPin, LogOut, KeyRound, User, Moon, Sun, Camera, TicketPercent, ChevronRight,
-  UserRound, Package, Bell, LifeBuoy,
+  UserRound, Package, Bell, LifeBuoy, ArrowLeft,
 } from "lucide-react";
 import { useTheme } from "@/contexts/ThemeContext";
 import { toast } from "sonner";
@@ -152,7 +152,16 @@ const Perfil = () => {
   return (
     <div className="min-h-screen bg-[#F4F6F9] dark:bg-background pb-[calc(8rem+env(safe-area-inset-bottom))] md:pb-24">
       <div className="mx-auto w-full max-w-[480px] px-4">
-        <header className="py-4 text-center">
+        <header className="py-4 text-center relative">
+          <button
+            type="button"
+            onClick={() => navigate("/")}
+            aria-label="Voltar para a página inicial"
+            className="hidden md:inline-flex absolute left-0 top-1/2 -translate-y-1/2 items-center gap-1 rounded-full px-2 py-1.5 text-sm font-medium text-[#1D2D50] dark:text-foreground hover:text-[#00B894] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#00B894]"
+          >
+            <ArrowLeft className="h-5 w-5" />
+            Voltar
+          </button>
           <h1 className="text-[17px] font-semibold text-[#1D2D50] dark:text-foreground">Perfil</h1>
         </header>
 
